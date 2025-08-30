@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Love Spark - Find Your Match</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+
+        :root {
+            --primary-color: #ff69b4;
+            /* Hot Pink */
+            --secondary-color: #ffc0cb;
+            /* Light Pink */
+            --accent-color: #fff;
+            --text-color: #fff;
+            --shadow-color: rgba(0, 0, 0, 0.2);
+        }
+
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            font-family: 'Poppins', sans-serif;
+            overflow: hidden;
+            background-color: #1a1a2e;
+            color: var(--text-color);
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        #app-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+            background-color: rgba(0, 0, 0, 0.4);
+            /* Semi-transparent overlay */
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        .page {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 400px;
+            padding: 40px;
+            border-radius: 25px;
+            background-color: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 10px 30px var(--shadow-color);
+            text-align: center;
+        }
+
+        .page.active {
+            display: flex;
+        }
+
+        h1,
+        h2 {
+            margin: 0 0 20px 0;
+            font-weight: 700;
+        }
+
+        p {
+            font-weight: 300;
+            margin: 0 0 20px 0;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: none;
+            border-radius: 10px;
+            background-color: rgba(255, 255, 255, 0.2);
+            color: var(--text-color);
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+
+        input::placeholder {
+            color: var(--secondary-color);
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            box-shadow: 0 5px 15px var(--shadow-color);
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background-image: linear-gradient(to right, #ff7e5f, #feb47b);
+            color: var(--text-color);
+        }
+
+        .btn-secondary {
+            background-image: linear-gradient(to right, #6a11cb, #2575fc);
+            color: var(--text-color);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px var(--shadow-color);
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px var(--shadow-color);
+        }
+
+        #profile-card {
+            display: flex;
+            flex-direction: column;
+            background-color: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 25px;
+            box-shadow: 0 10px 30px var(--shadow-color);
+            width: 100%;
+            max-width: 350px;
+            height: 500px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.5s ease;
+            margin-bottom: 20px;
+        }
+
+        #profile-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 25px;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        #profile-info {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(to top, rgba(0, 0, 0, 0.7), transparent);
+            padding: 20px;
+            box-sizing: border-box;
+            color: var(--text-color);
+        }
+
+        #profile-name {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        #profile-bio {
+            font-size: 14px;
+            font-weight: 300;
+        }
+
+        #actions {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            width: 100%;
+            max-width: 350px;
+        }
+
+        #actions button {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background-color: var(--secondary-color);
+            font-size: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease;
+        }
+
+        #actions button:hover {
+            transform: scale(1.1);
+        }
+
+        #skip-btn {
+            background-image: linear-gradient(to right, #ff416c, #ff4b2b);
+            box-shadow: 0 5px 15px rgba(255, 75, 43, 0.4);
+        }
+
+        #match-btn {
+            background-image: linear-gradient(to right, #3f5efb, #fc466b);
+            box-shadow: 0 5px 15px rgba(252, 70, 107, 0.4);
+        }
+
+        .icon {
+            color: var(--text-color);
+            font-size: 40px;
+        }
+
+        /* Success Message & Modals */
+        #match-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #match-content {
+            background-color: rgba(255, 255, 255, 0.9);
+            color: #1a1a2e;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #match-content h2 {
+            font-size: 28px;
+            color: #ff416c;
+        }
+
+        #match-content img {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin: 20px 0;
+        }
+
+        .chat-btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .chat-btn-group button {
+            width: 100%;
+            background-color: #ff69b4;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        .chat-btn-group button.disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        #restaurant-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #restaurant-content {
+            background-color: rgba(255, 255, 255, 0.9);
+            color: #1a1a2e;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #restaurant-content h2 {
+            font-size: 28px;
+            color: #ff416c;
+        }
+
+        #restaurant-list {
+            list-style: none;
+            padding: 0;
+            margin: 20px 0 0;
+            width: 100%;
+        }
+
+        #restaurant-list li {
+            background-color: #f0f0f0;
+            margin-bottom: 10px;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        #restaurant-list li:hover {
+            background-color: #e0e0e0;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- Main App Container -->
+    <div id="app-container">
+
+        <!-- Login Page -->
+        <div id="login-page" class="page active">
+            <h1>Love Spark</h1>
+            <p>Find your perfect match today!</p>
+            <input type="email" id="email-input" placeholder="Email">
+            <input type="password" id="password-input" placeholder="Password">
+            <button class="btn-primary" id="login-btn">Log In</button>
+            <button class="btn-secondary" id="signup-btn">Sign Up</button>
+            <p style="margin-top: 20px;">
+                <small>Special Feature: After 7 days of chatting, you unlock a video call! Plus, we have partner restaurants for your dates.</small>
+            </p>
+        </div>
+
+        <!-- Dating App Page -->
+        <div id="dating-page" class="page">
+            <div id="profile-card">
+                <img id="profile-img" src="" alt="Profile Image">
+                <div id="profile-info">
+                    <h2 id="profile-name"></h2>
+                    <p id="profile-bio"></p>
+                </div>
+            </div>
+            <div id="actions">
+                <button id="skip-btn" aria-label="Skip profile">
+                    <span class="icon">💔</span>
+                </button>
+                <button id="match-btn" aria-label="Match with profile">
+                    <span class="icon">💖</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Match Modal -->
+    <div id="match-modal">
+        <div id="match-content">
+            <h2>It's a Match!</h2>
+            <p id="match-text"></p>
+            <img id="matched-img" src="" alt="Matched user">
+            <div class="chat-btn-group">
+                <button id="chat-btn">Start Chatting</button>
+                <button id="video-call-btn" class="disabled">Video Call</button>
+            </div>
+            <p style="font-size: 12px; margin-top: 10px;">
+                <small id="video-call-timer"></small>
+            </p>
+            <button class="btn-primary" onclick="closeMatchModal()">Close</button>
+        </div>
+    </div>
+
+    <!-- Restaurant Modal -->
+    <div id="restaurant-modal">
+        <div id="restaurant-content">
+            <h2>Choose a Date Spot</h2>
+            <p>Our featured restaurants for you and your match.</p>
+            <ul id="restaurant-list">
+                <!-- Restaurants will be dynamically added here -->
+            </ul>
+            <button class="btn-primary" onclick="closeRestaurantModal()">Done</button>
+        </div>
+    </div>
+
+    <script>
+        // Disable right-click for better UI feel
+        document.addEventListener('contextmenu', event => event.preventDefault());
+
+        // --- Core App Logic ---
+        const loginPage = document.getElementById('login-page');
+        const datingPage = document.getElementById('dating-page');
+        const loginBtn = document.getElementById('login-btn');
+        const signupBtn = document.getElementById('signup-btn');
+        const skipBtn = document.getElementById('skip-btn');
+        const matchBtn = document.getElementById('match-btn');
+        const profileCard = document.getElementById('profile-card');
+        const profileImg = document.getElementById('profile-img');
+        const profileName = document.getElementById('profile-name');
+        const profileBio = document.getElementById('profile-bio');
+
+        const matchModal = document.getElementById('match-modal');
+        const matchedImg = document.getElementById('matched-img');
+        const matchText = document.getElementById('match-text');
+        const chatBtn = document.getElementById('chat-btn');
+        const videoCallBtn = document.getElementById('video-call-btn');
+        const videoCallTimer = document.getElementById('video-call-timer');
+
+        const restaurantModal = document.getElementById('restaurant-modal');
+        const restaurantList = document.getElementById('restaurant-list');
+
+        let profiles = [];
+        let currentIndex = 0;
+
+        // Mock data for user profiles
+        const mockProfiles = [{
+            name: "Jessica, 24",
+            bio: "Loves hiking, reading, and cozy nights in. Looking for someone to share a laugh with.",
+            image: "https://placehold.co/400x550/ffc0cb/000?text=Jessica"
+        }, {
+            name: "Michael, 26",
+            bio: "Aspiring artist who enjoys live music and exploring new cities. Your next adventure awaits.",
+            image: "https://placehold.co/400x550/66cdaa/000?text=Michael"
+        }, {
+            name: "Sarah, 22",
+            bio: "A coffee enthusiast and a dog lover. I believe in spontaneous road trips and good conversations.",
+            image: "https://placehold.co/400x550/add8e6/000?text=Sarah"
+        }, {
+            name: "David, 28",
+            bio: "Software engineer by day, amateur chef by night. I'm looking for a partner in crime for all of life's delicious moments.",
+            image: "https://placehold.co/400x550/f08080/000?text=David"
+        }, ];
+
+        const mockRestaurants = [{
+            name: "The Gilded Fork",
+            type: "Fine Dining"
+        }, {
+            name: "Cozy Corner Cafe",
+            type: "Casual & Romantic"
+        }, {
+            name: "Sushi Sensation",
+            type: "Modern & Fun"
+        }, {
+            name: "The Sunset Grill",
+            type: "Outdoor Seating"
+        }];
+
+        // Function to load a profile
+        function loadProfile(index) {
+            if (index >= profiles.length) {
+                // If we run out of profiles, show a message
+                profileImg.src = "https://placehold.co/400x550/333/fff?text=No+more+profiles";
+                profileImg.style.filter = 'blur(5px)';
+                profileName.textContent = "That's everyone!";
+                profileBio.textContent = "Check back later for new matches.";
+                skipBtn.disabled = true;
+                matchBtn.disabled = true;
+                return;
+            }
+            const profile = profiles[index];
+            profileImg.src = profile.image;
+            profileName.textContent = profile.name;
+            profileBio.textContent = profile.bio;
+            profileImg.style.filter = 'none'; // Clear any previous blur
+            profileCard.style.transform = 'translateY(0)';
+        }
+
+        // Handle login/signup
+        loginBtn.addEventListener('click', () => {
+            // In a real app, this would validate credentials and fetch data.
+            // For this demo, we just transition to the next page.
+            profiles = [...mockProfiles]; // Reset profiles
+            currentIndex = 0;
+            loginPage.classList.remove('active');
+            datingPage.classList.add('active');
+            loadProfile(currentIndex);
+        });
+
+        signupBtn.addEventListener('click', () => {
+            // A simple placeholder for a signup process
+            alert("Sign up feature is a placeholder. Please use login to proceed.");
+        });
+
+        // Handle skip button click
+        skipBtn.addEventListener('click', () => {
+            // Add a swipe-left animation and then load next profile
+            profileCard.style.transform = 'translateX(-150%) rotate(-30deg)';
+            setTimeout(() => {
+                currentIndex++;
+                loadProfile(currentIndex);
+            }, 500);
+        });
+
+        // Handle match button click
+        matchBtn.addEventListener('click', () => {
+            // Add a swipe-right animation
+            profileCard.style.transform = 'translateX(150%) rotate(30deg)';
+            const matchedProfile = profiles[currentIndex];
+
+            setTimeout(() => {
+                currentIndex++;
+                loadProfile(currentIndex);
+                showMatchModal(matchedProfile);
+            }, 500);
+        });
+
+        // Show the match modal
+        function showMatchModal(profile) {
+            matchModal.style.display = 'flex';
+            matchedImg.src = profile.image;
+            matchText.textContent = `You and ${profile.name.split(',')[0]} have matched!`;
+
+            // --- Simulated 7-Day Chat to Video Call Feature ---
+            videoCallBtn.classList.add('disabled');
+            videoCallTimer.textContent = 'Video call unlocks in 7 days of chatting...';
+            let daysElapsed = 0;
+            const timerInterval = setInterval(() => {
+                daysElapsed++;
+                if (daysElapsed >= 7) {
+                    videoCallBtn.classList.remove('disabled');
+                    videoCallTimer.textContent = "Video call unlocked!";
+                    videoCallBtn.addEventListener('click', () => alert("Initiating a video call with " + profile.name.split(',')[0]));
+                    clearInterval(timerInterval);
+                } else {
+                    videoCallTimer.textContent = `Video call unlocks in ${7 - daysElapsed} day(s) of chatting...`;
+                }
+            }, 1000); // 1 second for demo purposes, would be a real-time check in a production app
+
+            chatBtn.addEventListener('click', () => {
+                alert("Simulating chat with " + profile.name.split(',')[0]);
+                closeMatchModal();
+            });
+
+            // Populate restaurants when a match occurs
+            populateRestaurants();
+        }
+
+        function closeMatchModal() {
+            matchModal.style.display = 'none';
+        }
+
+        function closeRestaurantModal() {
+            restaurantModal.style.display = 'none';
+        }
+
+        function populateRestaurants() {
+            restaurantList.innerHTML = '';
+            mockRestaurants.forEach(restaurant => {
+                const li = document.createElement('li');
+                li.textContent = `${restaurant.name} (${restaurant.type})`;
+                li.addEventListener('click', () => {
+                    alert(`You have chosen to go on a date at ${restaurant.name}!`);
+                    closeRestaurantModal();
+                });
+                restaurantList.appendChild(li);
+            });
+        }
+
+        // Optional: Open the restaurant modal from the match modal
+        chatBtn.addEventListener('click', () => {
+            closeMatchModal();
+            restaurantModal.style.display = 'flex';
+        });
+
+        // --- Three.js 3D Background ---
+        let scene, camera, renderer, hearts = [];
+        const canvasContainer = document.getElementById('canvas-container');
+
+        function init3D() {
+            // Scene setup
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({
+                antialias: true,
+                alpha: true
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            canvasContainer.appendChild(renderer.domElement);
+
+            // Camera position
+            camera.position.z = 5;
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+            const pointLight = new THREE.PointLight(0xffffff, 1);
+            pointLight.position.set(5, 5, 5);
+            scene.add(pointLight);
+
+            // Heart particle geometry and material
+            const heartShape = new THREE.Shape();
+            heartShape.moveTo(25, 25);
+            heartShape.bezierCurveTo(25, 25, 20, 0, 0, 0);
+            heartShape.bezierCurveTo(-30, 0, -30, 35, -30, 35);
+            heartShape.bezierCurveTo(-30, 55, -10, 77, 25, 95);
+            heartShape.bezierCurveTo(60, 77, 80, 55, 80, 35);
+            heartShape.bezierCurveTo(80, 35, 80, 0, 50, 0);
+            heartShape.bezierCurveTo(35, 0, 25, 25, 25, 25);
+
+            const heartGeometry = new THREE.ShapeGeometry(heartShape);
+            const heartMaterial = new THREE.MeshPhongMaterial({
+                color: 0xff69b4,
+                transparent: true,
+                opacity: 0.8
+            });
+
+            // Create hearts
+            for (let i = 0; i < 50; i++) {
+                const heart = new THREE.Mesh(heartGeometry, heartMaterial);
+                heart.position.set(
+                    Math.random() * 20 - 10,
+                    Math.random() * 20 - 10,
+                    Math.random() * 20 - 10
+                );
+                heart.scale.set(0.01, 0.01, 0.01);
+                heart.userData.velocity = new THREE.Vector3(
+                    Math.random() * 0.002 - 0.001,
+                    Math.random() * 0.002 - 0.001,
+                    Math.random() * 0.002 - 0.001
+                );
+                hearts.push(heart);
+                scene.add(heart);
+            }
+        }
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Animate hearts
+            hearts.forEach(heart => {
+                heart.position.add(heart.userData.velocity);
+                heart.rotation.x += heart.userData.velocity.x * 10;
+                heart.rotation.y += heart.userData.velocity.y * 10;
+
+                // Reset heart if it goes out of view
+                if (heart.position.length() > 15) {
+                    heart.position.set(
+                        Math.random() * 20 - 10,
+                        Math.random() * 20 - 10,
+                        Math.random() * 20 - 10
+                    );
+                }
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Initialize on window load
+        window.onload = function() {
+            init3D();
+            animate();
+            loadProfile(currentIndex);
+        };
+    </script>
+</body>
+
+</html>
